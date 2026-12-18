@@ -16,7 +16,7 @@
 | بدون أتمتة | مع النظام |
 |---|---|
 | طلبات العملاء توصل إيميل وتضيع بين الرسائل | كل طلب يُحفظ في قاعدة بيانات برقم خاص |
-| فريق المبيعات ما يعرف مين يكلّم أول | تقييم تلقائي من 100 وتنبيه فوري للعملاء الساخنين |
+| فريق المبيعات ما يعرف مين يكلّم أول | تقييم تلقائي من 100 وتصنيف SQL / MQL / Nurture مع تصعيد فوري للعملاء المؤهلين |
 | العميل ما يدري إن طلبه وصل | تأكيد فوري في الموقع وعلى الإيميل |
 | تجهيز الموظف الجديد يعتمد على ذاكرة HR | قائمة تجهيز تلقائية لفريق IT بزر تأكيد |
 | المدير ينسى يتابع الموظف الجديد | تذكير تلقائي بجلسة متابعة بعد أول أسبوع |
@@ -32,10 +32,11 @@ flowchart LR
         B[hr.html<br/>بوابة الموظفين]
     end
     subgraph n8n
-        C[Webhook<br/>project-request] --> D[حساب التقييم] --> E[(leads)]
-        E --> F{المستوى}
-        F -->|ساخن 70+| G[تنبيه عاجل للمبيعات]
-        F -->|دافئ 45-69| H[إشعار للمبيعات]
+        C[Webhook<br/>project-request] --> D[Lead Scoring] --> E[(leads)]
+        E --> F{تصنيف العميل}
+        F -->|SQL 70+| G[تصعيد فوري لفريق المبيعات]
+        F -->|MQL 45-69| H[إحالة لفريق المبيعات]
+        F -->|Nurture| Q[حفظ للمتابعة]
         E --> I[تأكيد للعميل]
         J[Webhook<br/>new-employee] --> K{رمز HR}
         K -->|صحيح| L[(onboarding)] --> M[ترحيب + إشعار المدير]
@@ -55,11 +56,11 @@ flowchart LR
 2. الطلب يوصل n8n عبر **Webhook** وتنظَّف بياناته
 3. يُحسب **تقييم العميل من 100** بقواعد واضحة
 4. يُحفظ في جدول `leads`
-5. يتوجّه حسب المستوى: 🔥 ساخن ← تنبيه عاجل، 🌤️ دافئ ← إشعار عادي، ❄️ بارد ← يُحفظ فقط
+5. يُصنَّف العميل (Lead Qualification) ويتوجّه حسب تصنيفه (الجدول تحت)
 6. العميل يستلم تأكيد على إيميله، والموقع يعرض له رقم طلبه
-7. **كل يوم 9 الصبح** يوصل مدير المبيعات تقرير بطلبات آخر 24 ساعة مرتبة بالتقييم
+7. **كل يوم 9 الصبح** يوصل مدير المبيعات تقرير بطلبات آخر 24 ساعة: العدد حسب كل تصنيف، وجدول مرتب بالتقييم
 
-### قواعد التقييم
+### قواعد التقييم (Lead Scoring)
 
 | المعيار | النقاط |
 |---|---|
@@ -68,7 +69,13 @@ flowchart LR
 | وضوح الوصف | 150+ حرف = 20 · 60+ حرف = 12 · أقل = 5 |
 | جهة رسمية | كتب اسم شركة = 10 |
 
-**70 وفوق = ساخن 🔥 · من 45 إلى 69 = دافئ 🌤️ · أقل = بارد ❄️**
+### تصنيف العميل (Lead Qualification)
+
+| التقييم | التصنيف | الإجراء |
+|---|---|---|
+| 70 وفوق | **مؤهّل للمبيعات (SQL)** | تصعيد فوري لفريق المبيعات، والتواصل خلال ساعة |
+| 45 إلى 69 | **مؤهّل تسويقياً (MQL)** | إحالة لفريق المبيعات، والتواصل خلال يوم عمل |
+| أقل من 45 | **قيد الرعاية (Nurture)** | يُحفظ في قاعدة العملاء للمتابعة لاحقاً |
 
 ---
 
@@ -137,7 +144,7 @@ flowchart LR
 
 **Nawah** is a demo tech-company website wired to two **n8n** automations:
 
-- **Lead management**: the "Request a project" form posts to an n8n webhook, which scores the lead out of 100 with transparent rules, stores it in an n8n Data Table, routes hot/warm leads to sales by email, confirms to the client, and sends a daily 9 AM digest to the sales manager.
+- **Lead management**: the "Request a project" form posts to an n8n webhook, which scores the lead out of 100 with transparent rules, qualifies it as SQL / MQL / Nurture, stores it in an n8n Data Table, escalates SQLs and refers MQLs to sales by email, confirms to the client, and sends a daily 9 AM digest to the sales manager.
 - **Employee onboarding**: a code-protected HR portal posts a new hire. n8n welcomes the employee, briefs the manager, emails IT a provisioning checklist with an approval button (send-and-wait), then reminds the manager about a 1:1 after the first week.
 
 Built only with core n8n nodes and no Code nodes. The site is vanilla HTML/CSS/JS hosted on GitHub Pages.
