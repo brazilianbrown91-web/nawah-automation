@@ -2,17 +2,7 @@
   "name": "نظام استقبال وتقييم العملاء المحتملين",
   "nodes": [
     {
-      "id": "774366b4-0794-4e91-87dc-443b29af7a8b",
-      "name": "تجهيز بيانات الطلب",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        272,
-        432
-      ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": false,
         "assignments": {
           "assignments": [
             {
@@ -100,22 +90,20 @@
               "type": "number"
             }
           ]
-        }
-      }
-    },
-    {
-      "id": "9f971ecd-6291-427a-9033-e82923191c62",
-      "name": "حساب تقييم العميل",
+        },
+        "options": {}
+      },
+      "id": "774366b4-0794-4e91-87dc-443b29af7a8b",
+      "name": "تجهيز بيانات الطلب",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        496,
+        272,
         432
-      ],
+      ]
+    },
+    {
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": true,
-        "include": "all",
         "assignments": {
           "assignments": [
             {
@@ -127,7 +115,7 @@
             {
               "id": "s2",
               "name": "lead_level",
-              "value": "={{ ($json.budget_points + $json.timeline_points + $json.detail_points + $json.company_points) >= 70 ? 'ساخن' : (($json.budget_points + $json.timeline_points + $json.detail_points + $json.company_points) >= 45 ? 'دافئ' : 'بارد') }}",
+              "value": "={{ ($json.budget_points + $json.timeline_points + $json.detail_points + $json.company_points) >= 70 ? 'مؤهّل للمبيعات (SQL)' : (($json.budget_points + $json.timeline_points + $json.detail_points + $json.company_points) >= 45 ? 'مؤهّل تسويقياً (MQL)' : 'قيد الرعاية (Nurture)') }}",
               "type": "string"
             },
             {
@@ -137,21 +125,21 @@
               "type": "string"
             }
           ]
-        }
-      }
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9f971ecd-6291-427a-9033-e82923191c62",
+      "name": "حساب تقييم العميل",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        432
+      ]
     },
     {
-      "id": "58a9a2d4-fe2a-4b4e-b062-c707d476cf5a",
-      "name": "حفظ في قاعدة العملاء",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        752,
-        304
-      ],
       "parameters": {
-        "resource": "row",
-        "operation": "insert",
         "dataTableId": {
           "__rl": true,
           "mode": "id",
@@ -294,30 +282,29 @@
               "canBeUsedToMatch": true
             }
           ]
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "58a9a2d4-fe2a-4b4e-b062-c707d476cf5a",
+      "name": "حفظ في قاعدة العملاء",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        304
+      ]
     },
     {
-      "id": "a23f5a70-8a08-45be-b2a7-f4260616f79b",
-      "name": "توجيه حسب مستوى العميل",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3.5,
-      "position": [
-        976,
-        80
-      ],
       "parameters": {
-        "mode": "rules",
         "rules": {
           "values": [
             {
-              "renameOutput": true,
-              "outputKey": "ساخن 🔥",
               "conditions": {
                 "options": {
                   "caseSensitive": false,
                   "leftValue": "",
-                  "typeValidation": "strict"
+                  "typeValidation": "strict",
+                  "version": 1
                 },
                 "conditions": [
                   {
@@ -326,20 +313,21 @@
                       "type": "string",
                       "operation": "equals"
                     },
-                    "rightValue": "ساخن"
+                    "rightValue": "مؤهّل للمبيعات (SQL)"
                   }
                 ],
                 "combinator": "and"
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "مؤهّل للمبيعات (SQL)"
             },
             {
-              "renameOutput": true,
-              "outputKey": "دافئ 🌤️",
               "conditions": {
                 "options": {
                   "caseSensitive": false,
                   "leftValue": "",
-                  "typeValidation": "strict"
+                  "typeValidation": "strict",
+                  "version": 1
                 },
                 "conditions": [
                   {
@@ -348,69 +336,82 @@
                       "type": "string",
                       "operation": "equals"
                     },
-                    "rightValue": "دافئ"
+                    "rightValue": "مؤهّل تسويقياً (MQL)"
                   }
                 ],
                 "combinator": "and"
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "مؤهّل تسويقياً (MQL)"
             }
           ]
         },
         "options": {
           "fallbackOutput": "extra",
-          "renameFallbackOutput": "بارد ❄️ (يُحفظ فقط)"
+          "renameFallbackOutput": "قيد الرعاية (Nurture)"
         }
-      }
+      },
+      "id": "a23f5a70-8a08-45be-b2a7-f4260616f79b",
+      "name": "تصنيف العميل (Lead Qualification)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        976,
+        80
+      ]
     },
     {
+      "parameters": {
+        "sendTo": "<__PLACEHOLDER_VALUE__إيميل فريق المبيعات (مثال: sales@company.com)__>",
+        "subject": "=[SQL] عميل مؤهّل للمبيعات ({{ $('حساب تقييم العميل').item.json.lead_score }}/100) - {{ $('حساب تقييم العميل').item.json.client_name }} | التواصل خلال ساعة",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:14px;line-height:1.9\"><h2 style=\"color:#1f4bff\">عميل مؤهّل للمبيعات (SQL)</h2><p>التقييم <b>{{ $('حساب تقييم العميل').item.json.lead_score }}/100</b>. الإجراء المطلوب: التواصل مع العميل خلال ساعة وحجز اجتماع استكشافي.</p><table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>رقم الطلب</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.request_id }}</td></tr><tr><td style=\"padding:6px;border:1px solid #eee\"><b>العميل</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.client_name }} - {{ $('حساب تقييم العميل').item.json.company }}</td></tr><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>الجوال</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.phone }}</td></tr><tr><td style=\"padding:6px;border:1px solid #eee\"><b>الإيميل</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.email }}</td></tr><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>نوع المشروع</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.project_type }}</td></tr><tr><td style=\"padding:6px;border:1px solid #eee\"><b>الميزانية</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.budget }}</td></tr><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>موعد البدء</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.timeline }}</td></tr></table><h3>وصف المشروع</h3><p style=\"background:#f5f5f5;padding:10px;border-radius:6px\">{{ $('حساب تقييم العميل').item.json.description }}</p></div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "نظام العملاء المحتملين"
+        }
+      },
       "id": "501ca5d7-bdb4-4ef7-895a-3a4b2def90e5",
-      "name": "تنبيه عاجل للمبيعات",
+      "name": "تصعيد فوري لفريق المبيعات",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
         1200,
         0
       ],
+      "webhookId": "3336eb50-4e7c-41b6-99d0-2090b1bd7131",
+      "onError": "continueRegularOutput"
+    },
+    {
       "parameters": {
-        "resource": "message",
-        "operation": "send",
         "sendTo": "<__PLACEHOLDER_VALUE__إيميل فريق المبيعات (مثال: sales@company.com)__>",
-        "subject": "=🔥 عميل ساخن ({{ $('حساب تقييم العميل').item.json.lead_score }}/100) - {{ $('حساب تقييم العميل').item.json.client_name }} | تواصل خلال ساعة",
-        "emailType": "html",
-        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:14px;line-height:1.9\"><h2 style=\"color:#d84315\">🔥 عميل ساخن - الأولوية القصوى</h2><p>التقييم <b>{{ $('حساب تقييم العميل').item.json.lead_score }}/100</b>، يُنصح بالتواصل خلال ساعة.</p><table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>رقم الطلب</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.request_id }}</td></tr><tr><td style=\"padding:6px;border:1px solid #eee\"><b>العميل</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.client_name }} - {{ $('حساب تقييم العميل').item.json.company }}</td></tr><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>الجوال</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.phone }}</td></tr><tr><td style=\"padding:6px;border:1px solid #eee\"><b>الإيميل</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.email }}</td></tr><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>نوع المشروع</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.project_type }}</td></tr><tr><td style=\"padding:6px;border:1px solid #eee\"><b>الميزانية</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.budget }}</td></tr><tr style=\"background:#fafafa\"><td style=\"padding:6px;border:1px solid #eee\"><b>موعد البدء</b></td><td style=\"padding:6px;border:1px solid #eee\">{{ $('حساب تقييم العميل').item.json.timeline }}</td></tr></table><h3>وصف المشروع</h3><p style=\"background:#f5f5f5;padding:10px;border-radius:6px\">{{ $('حساب تقييم العميل').item.json.description }}</p></div>",
+        "subject": "=[MQL] عميل مؤهّل تسويقياً ({{ $('حساب تقييم العميل').item.json.lead_score }}/100) - {{ $('حساب تقييم العميل').item.json.project_type }}",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:14px;line-height:1.9\"><h3>عميل مؤهّل تسويقياً (MQL)</h3><p>الإجراء المطلوب: التواصل خلال يوم عمل لاستيضاح الاحتياج والميزانية.</p><p><b>{{ $('حساب تقييم العميل').item.json.client_name }}</b> ({{ $('حساب تقييم العميل').item.json.company }})<br>{{ $('حساب تقييم العميل').item.json.phone }} | {{ $('حساب تقييم العميل').item.json.email }}</p><p><b>المشروع:</b> {{ $('حساب تقييم العميل').item.json.project_type }} | <b>الميزانية:</b> {{ $('حساب تقييم العميل').item.json.budget }} | <b>البدء:</b> {{ $('حساب تقييم العميل').item.json.timeline }}</p><p style=\"background:#f5f5f5;padding:10px;border-radius:6px\">{{ $('حساب تقييم العميل').item.json.description }}</p></div>",
         "options": {
           "appendAttribution": false,
           "senderName": "نظام العملاء المحتملين"
         }
       },
-      "onError": "continueRegularOutput",
-      "webhookId": "3336eb50-4e7c-41b6-99d0-2090b1bd7131"
-    },
-    {
       "id": "c4dc116c-da21-457a-9ad7-7afe7b3f6084",
-      "name": "إشعار عادي للمبيعات",
+      "name": "إحالة لفريق المبيعات",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
         1200,
         192
       ],
-      "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "<__PLACEHOLDER_VALUE__إيميل فريق المبيعات (مثال: sales@company.com)__>",
-        "subject": "=🌤️ عميل جديد ({{ $('حساب تقييم العميل').item.json.lead_score }}/100) - {{ $('حساب تقييم العميل').item.json.project_type }}",
-        "emailType": "html",
-        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:14px;line-height:1.9\"><h3>🌤️ عميل دافئ - تابع خلال يوم عمل</h3><p><b>{{ $('حساب تقييم العميل').item.json.client_name }}</b> ({{ $('حساب تقييم العميل').item.json.company }})<br>{{ $('حساب تقييم العميل').item.json.phone }} | {{ $('حساب تقييم العميل').item.json.email }}</p><p><b>المشروع:</b> {{ $('حساب تقييم العميل').item.json.project_type }} | <b>الميزانية:</b> {{ $('حساب تقييم العميل').item.json.budget }} | <b>البدء:</b> {{ $('حساب تقييم العميل').item.json.timeline }}</p><p style=\"background:#f5f5f5;padding:10px;border-radius:6px\">{{ $('حساب تقييم العميل').item.json.description }}</p></div>",
-        "options": {
-          "appendAttribution": false,
-          "senderName": "نظام العملاء المحتملين"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "webhookId": "e9016eca-d537-4fbc-b098-51c7a5588edd"
+      "webhookId": "e9016eca-d537-4fbc-b098-51c7a5588edd",
+      "onError": "continueRegularOutput"
     },
     {
+      "parameters": {
+        "sendTo": "={{ $('حساب تقييم العميل').item.json.email }}",
+        "subject": "=استلمنا طلبك ✅ رقم {{ $('حساب تقييم العميل').item.json.request_id }}",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:15px;line-height:1.9\"><p>أهلاً {{ $('حساب تقييم العميل').item.json.client_name }} 👋</p><p>شكراً لتواصلك معنا. استلمنا طلبك لمشروع <b>{{ $('حساب تقييم العميل').item.json.project_type }}</b> برقم <b>{{ $('حساب تقييم العميل').item.json.request_id }}</b>.</p><p>بيتواصل معك أحد مستشارينا قريباً لمناقشة التفاصيل وتجهيز عرض السعر.</p><p>مع التحية،<br>فريق المبيعات</p></div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "فريق المبيعات"
+        }
+      },
       "id": "78ae9280-a6af-44c1-a673-a8caa7e0d9e7",
       "name": "تأكيد استلام للعميل",
       "type": "n8n-nodes-base.gmail",
@@ -419,23 +420,19 @@
         976,
         304
       ],
-      "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "={{ $('حساب تقييم العميل').item.json.email }}",
-        "subject": "=استلمنا طلبك ✅ رقم {{ $('حساب تقييم العميل').item.json.request_id }}",
-        "emailType": "html",
-        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:15px;line-height:1.9\"><p>أهلاً {{ $('حساب تقييم العميل').item.json.client_name }} 👋</p><p>شكراً لتواصلك معنا. استلمنا طلبك لمشروع <b>{{ $('حساب تقييم العميل').item.json.project_type }}</b> برقم <b>{{ $('حساب تقييم العميل').item.json.request_id }}</b>.</p><p>بيتواصل معك أحد مستشارينا قريباً لمناقشة التفاصيل وتجهيز عرض السعر.</p><p>مع التحية،<br>فريق المبيعات</p></div>",
-        "options": {
-          "appendAttribution": false,
-          "senderName": "فريق المبيعات"
-        },
-        "onError": "continueRegularOutput"
-      },
-      "onError": "continueRegularOutput",
-      "webhookId": "43aeafd1-f420-4ee7-9798-b2d7eaccf819"
+      "webhookId": "43aeafd1-f420-4ee7-9798-b2d7eaccf819",
+      "onError": "continueRegularOutput"
     },
     {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
       "id": "ad82b913-dfe6-4df0-ad70-49ae273f9cff",
       "name": "كل يوم 9 الصبح",
       "type": "n8n-nodes-base.scheduleTrigger",
@@ -443,31 +440,10 @@
       "position": [
         0,
         720
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 9,
-              "triggerAtMinute": 0
-            }
-          ]
-        }
-      }
+      ]
     },
     {
-      "id": "a90eaa5d-a3a3-4bf3-beda-547e1b4097f1",
-      "name": "جلب عملاء آخر 24 ساعة",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        272,
-        848
-      ],
       "parameters": {
-        "resource": "row",
         "operation": "get",
         "dataTableId": {
           "__rl": true,
@@ -487,11 +463,23 @@
         },
         "returnAll": true,
         "orderBy": true,
-        "orderByColumn": "lead_score",
-        "orderByDirection": "DESC"
-      }
+        "orderByColumn": "lead_score"
+      },
+      "id": "a90eaa5d-a3a3-4bf3-beda-547e1b4097f1",
+      "name": "جلب عملاء آخر 24 ساعة",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        848
+      ]
     },
     {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "leads",
+        "options": {}
+      },
       "id": "fbc63191-fced-4a6d-a1b1-74a19d52c6c5",
       "name": "تجميع العملاء",
       "type": "n8n-nodes-base.aggregate",
@@ -499,24 +487,10 @@
       "position": [
         496,
         848
-      ],
-      "parameters": {
-        "aggregate": "aggregateAllItemData",
-        "destinationFieldName": "leads"
-      }
+      ]
     },
     {
-      "id": "630b313e-b2e6-4123-ac48-53756124a482",
-      "name": "تجهيز التقرير اليومي",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        720,
-        848
-      ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": false,
         "assignments": {
           "assignments": [
             {
@@ -527,20 +501,20 @@
             },
             {
               "id": "r2",
-              "name": "hot",
-              "value": "={{ $json.leads.filter(l => l.lead_level === 'ساخن').length }}",
+              "name": "sql",
+              "value": "={{ $json.leads.filter(l => l.lead_level === 'مؤهّل للمبيعات (SQL)').length }}",
               "type": "number"
             },
             {
               "id": "r3",
-              "name": "warm",
-              "value": "={{ $json.leads.filter(l => l.lead_level === 'دافئ').length }}",
+              "name": "mql",
+              "value": "={{ $json.leads.filter(l => l.lead_level === 'مؤهّل تسويقياً (MQL)').length }}",
               "type": "number"
             },
             {
               "id": "r4",
-              "name": "cold",
-              "value": "={{ $json.leads.filter(l => l.lead_level === 'بارد').length }}",
+              "name": "nurture",
+              "value": "={{ $json.leads.filter(l => l.lead_level === 'قيد الرعاية (Nurture)').length }}",
               "type": "number"
             },
             {
@@ -550,10 +524,28 @@
               "type": "string"
             }
           ]
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "630b313e-b2e6-4123-ac48-53756124a482",
+      "name": "تجهيز التقرير اليومي",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        848
+      ]
     },
     {
+      "parameters": {
+        "sendTo": "<__PLACEHOLDER_VALUE__إيميل مدير المبيعات (مثال: manager@company.com)__>",
+        "subject": "=تقرير العملاء المحتملين - {{ $now.setZone(\"Asia/Riyadh\").toFormat(\"yyyy-MM-dd\") }} ({{ $json.total }} طلب، {{ $json.sql }} SQL)",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:14px\"><h2>ملخص العملاء المحتملين - آخر 24 ساعة</h2><p>إجمالي الطلبات: <b>{{ $json.total }}</b> &nbsp;|&nbsp; مؤهّل للمبيعات (SQL): <b>{{ $json.sql }}</b> &nbsp;|&nbsp; مؤهّل تسويقياً (MQL): <b>{{ $json.mql }}</b> &nbsp;|&nbsp; قيد الرعاية (Nurture): <b>{{ $json.nurture }}</b></p><table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f2f2f2\"><th style=\"padding:6px;border:1px solid #ddd\">العميل</th><th style=\"padding:6px;border:1px solid #ddd\">المشروع</th><th style=\"padding:6px;border:1px solid #ddd\">الميزانية</th><th style=\"padding:6px;border:1px solid #ddd\">التقييم</th><th style=\"padding:6px;border:1px solid #ddd\">التصنيف</th></tr>{{ $json.rows_html }}</table></div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "نظام العملاء المحتملين"
+        }
+      },
       "id": "683a9c9f-d8eb-45ef-a441-fbf36a2867be",
       "name": "إرسال التقرير للمدير",
       "type": "n8n-nodes-base.gmail",
@@ -562,21 +554,15 @@
         944,
         848
       ],
-      "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "<__PLACEHOLDER_VALUE__إيميل مدير المبيعات (مثال: manager@company.com)__>",
-        "subject": "=📊 تقرير العملاء المحتملين - {{ $now.setZone(\"Asia/Riyadh\").toFormat(\"yyyy-MM-dd\") }} ({{ $json.total }} طلب)",
-        "emailType": "html",
-        "message": "=<div dir=\"rtl\" style=\"font-family:Tahoma,Arial;font-size:14px\"><h2>📊 ملخص العملاء المحتملين - آخر 24 ساعة</h2><p>إجمالي الطلبات: <b>{{ $json.total }}</b> &nbsp;|&nbsp; 🔥 ساخن: <b>{{ $json.hot }}</b> &nbsp;|&nbsp; 🌤️ دافئ: <b>{{ $json.warm }}</b> &nbsp;|&nbsp; ❄️ بارد: <b>{{ $json.cold }}</b></p><table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f2f2f2\"><th style=\"padding:6px;border:1px solid #ddd\">العميل</th><th style=\"padding:6px;border:1px solid #ddd\">المشروع</th><th style=\"padding:6px;border:1px solid #ddd\">الميزانية</th><th style=\"padding:6px;border:1px solid #ddd\">التقييم</th><th style=\"padding:6px;border:1px solid #ddd\">المستوى</th></tr>{{ $json.rows_html }}</table></div>",
-        "options": {
-          "appendAttribution": false,
-          "senderName": "نظام العملاء المحتملين"
-        }
-      },
       "webhookId": "8054c7cb-095f-4828-a68c-bfd75d3ecdd6"
     },
     {
+      "parameters": {
+        "content": "## 📥 نظام استقبال وتقييم العملاء المحتملين\nالعميل يعبّي فورم «اطلب مشروعك» في موقع الشركة ← يوصل هنا عبر Webhook ← النظام يحسب له تقييم من 100 ← يحفظه في جدول `leads` ← يوجّهه حسب المستوى ← يرسل تأكيد للعميل ويرد على الموقع برقم الطلب. وكل يوم 9 الصبح يوصل المدير تقرير.\n\n**الإعداد:** اربط Gmail ← حط إيميلات المبيعات والمدير ← Publish ← الموقع يرسل على `/webhook/project-request`.",
+        "height": 220,
+        "width": 560,
+        "color": 4
+      },
       "id": "6420d735-b049-4ecd-a2db-60375e5d930c",
       "name": "Sticky Note 6584660f",
       "type": "n8n-nodes-base.stickyNote",
@@ -584,15 +570,15 @@
       "position": [
         368,
         1072
-      ],
-      "parameters": {
-        "content": "## 📥 نظام استقبال وتقييم العملاء المحتملين\nالعميل يعبّي فورم «اطلب مشروعك» في موقع الشركة ← يوصل هنا عبر Webhook ← النظام يحسب له تقييم من 100 ← يحفظه في جدول `leads` ← يوجّهه حسب المستوى ← يرسل تأكيد للعميل ويرد على الموقع برقم الطلب. وكل يوم 9 الصبح يوصل المدير تقرير.\n\n**الإعداد:** اربط Gmail ← حط إيميلات المبيعات والمدير ← Publish ← الموقع يرسل على `/webhook/project-request`.",
-        "color": 4,
-        "width": 560,
-        "height": 220
-      }
+      ]
     },
     {
+      "parameters": {
+        "content": "### قواعد تأهيل العميل (Lead Scoring من 100)\n- **الميزانية** (حتى 40): أكثر من 150 ألف = 40، 50-150 ألف = 35، 10-50 ألف = 25، غير محددة = 15، أقل من 10 آلاف = 10\n- **موعد البدء** (حتى 30): فوراً = 30، شهر = 25، 3 أشهر = 15، يستكشف = 5\n- **وضوح الوصف** (حتى 20): 150+ حرف = 20، 60+ = 12، أقل = 5\n- **جهة رسمية** (10): كتب اسم شركة\n\n**70+** مؤهّل للمبيعات (SQL) ← تصعيد فوري\n**45-69** مؤهّل تسويقياً (MQL) ← إحالة للمبيعات\n**أقل من 45** قيد الرعاية (Nurture) ← يُحفظ للمتابعة",
+        "height": 224,
+        "width": 384,
+        "color": 5
+      },
       "id": "c4640265-c1d0-4cb5-a0fe-5894da1553ee",
       "name": "Sticky Note f13a84a3",
       "type": "n8n-nodes-base.stickyNote",
@@ -600,15 +586,15 @@
       "position": [
         240,
         336
-      ],
-      "parameters": {
-        "content": "### 🧮 قواعد التقييم (من 100)\n- **الميزانية** (حتى 40): أكثر من 150 ألف = 40، 50-150 ألف = 35، 10-50 ألف = 25، غير محددة = 15، أقل من 10 آلاف = 10\n- **موعد البدء** (حتى 30): فوراً = 30، شهر = 25، 3 أشهر = 15، يستكشف = 5\n- **وضوح الوصف** (حتى 20): 150+ حرف = 20، 60+ = 12، أقل = 5\n- **جهة رسمية** (10): كتب اسم شركة\n\n70+ = ساخن 🔥 | 45-69 = دافئ 🌤️ | أقل = بارد ❄️",
-        "color": 5,
-        "width": 384,
-        "height": 224
-      }
+      ]
     },
     {
+      "parameters": {
+        "content": "### 📊 التقرير اليومي للمدير\nعدد الطلبات، توزيعها حسب المستوى، وجدول مرتّب من الأعلى تقييماً.",
+        "height": 224,
+        "width": 832,
+        "color": 6
+      },
       "id": "19e9d7e2-130d-4300-93f2-2d065dbacf04",
       "name": "Sticky Note 979649e0",
       "type": "n8n-nodes-base.stickyNote",
@@ -616,15 +602,18 @@
       "position": [
         240,
         752
-      ],
-      "parameters": {
-        "content": "### 📊 التقرير اليومي للمدير\nعدد الطلبات، توزيعها حسب المستوى، وجدول مرتّب من الأعلى تقييماً.",
-        "color": 6,
-        "width": 832,
-        "height": 224
-      }
+      ]
     },
     {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "project-request",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*",
+          "ignoreBots": true
+        }
+      },
       "id": "5a7240d0-9ea4-414a-869a-d0641dd61946",
       "name": "استقبال طلب من الموقع",
       "type": "n8n-nodes-base.webhook",
@@ -633,19 +622,14 @@
         -240,
         432
       ],
-      "parameters": {
-        "authentication": "none",
-        "httpMethod": "POST",
-        "options": {
-          "allowedOrigins": "*",
-          "ignoreBots": true
-        },
-        "path": "project-request",
-        "responseMode": "responseNode"
-      },
       "webhookId": "59ddb788-c491-45ff-bdb6-4490faf34f16"
     },
     {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({ client_name: $json.body?.client_name ?? '', company: $json.body?.company ?? '', email: $json.body?.email ?? '', phone: $json.body?.phone ?? '', project_type: $json.body?.project_type ?? '', budget: $json.body?.budget ?? '', timeline: $json.body?.timeline ?? '', description: $json.body?.description ?? '' }) }}",
+        "options": {}
+      },
       "id": "bdd7d49a-1dfc-4719-8487-3e04f4267e06",
       "name": "قراءة بيانات الموقع",
       "type": "n8n-nodes-base.set",
@@ -653,24 +637,12 @@
       "position": [
         16,
         432
-      ],
-      "parameters": {
-        "includeOtherFields": false,
-        "jsonOutput": "={{ JSON.stringify({ client_name: $json.body?.client_name ?? '', company: $json.body?.company ?? '', email: $json.body?.email ?? '', phone: $json.body?.phone ?? '', project_type: $json.body?.project_type ?? '', budget: $json.body?.budget ?? '', timeline: $json.body?.timeline ?? '', description: $json.body?.description ?? '' }) }}",
-        "mode": "raw",
-        "options": {}
-      }
+      ]
     },
     {
-      "id": "3ddac05e-4a7c-43cb-bd27-8e9b57efb718",
-      "name": "رد على الموقع",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        976,
-        496
-      ],
       "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, request_id: $('حساب تقييم العميل').item.json.request_id }) }}",
         "options": {
           "responseCode": 200,
           "responseHeaders": {
@@ -681,10 +653,16 @@
               }
             ]
           }
-        },
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, request_id: $('حساب تقييم العميل').item.json.request_id }) }}"
-      }
+        }
+      },
+      "id": "3ddac05e-4a7c-43cb-bd27-8e9b57efb718",
+      "name": "رد على الموقع",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        496
+      ]
     }
   ],
   "connections": {
@@ -714,7 +692,7 @@
       "main": [
         [
           {
-            "node": "توجيه حسب مستوى العميل",
+            "node": "تصنيف العميل (Lead Qualification)",
             "type": "main",
             "index": 0
           },
@@ -725,24 +703,6 @@
           },
           {
             "node": "رد على الموقع",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "توجيه حسب مستوى العميل": {
-      "main": [
-        [
-          {
-            "node": "تنبيه عاجل للمبيعات",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "إشعار عادي للمبيعات",
             "type": "main",
             "index": 0
           }
@@ -814,11 +774,30 @@
           }
         ]
       ]
+    },
+    "تصنيف العميل (Lead Qualification)": {
+      "main": [
+        [
+          {
+            "node": "تصعيد فوري لفريق المبيعات",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "إحالة لفريق المبيعات",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "timezone": "Asia/Riyadh",
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
   "nodeGroups": [
     {
@@ -847,9 +826,9 @@
       "name": "الحفظ والتوجيه",
       "nodeNames": [
         "حفظ في قاعدة العملاء",
-        "توجيه حسب مستوى العميل",
-        "تنبيه عاجل للمبيعات",
-        "إشعار عادي للمبيعات",
+        "تصنيف العميل (Lead Qualification)",
+        "تصعيد فوري لفريق المبيعات",
+        "إحالة لفريق المبيعات",
         "تأكيد استلام للعميل",
         "رد على الموقع"
       ],
